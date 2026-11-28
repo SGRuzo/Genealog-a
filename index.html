@@ -552,11 +552,15 @@
 
         /* Modals */
         .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(2px); justify-content: center; align-items: center; z-index: 1600; padding: 15px; }
+        #confirmModalBg { z-index: 1700; }
         .modal-box { background: var(--surface); color: var(--text); border-radius: 12px; width: 100%; max-width: 780px; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 20px 25px -5px var(--shadow); overflow: hidden; }
         .modal-header { padding: 16px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: var(--modal-header-bg); }
         .modal-header h3 { margin: 0; font-size: 1.2rem; }
         .modal-body { padding: 24px; overflow-y: auto; flex: 1; }
         .modal-footer { padding: 14px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px; background: var(--modal-header-bg); }
+        .startup-choice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+        .startup-choice { min-height: 76px; justify-content: flex-start; text-align: left; }
+        .startup-choice small { display: block; font-weight: 400; opacity: 0.9; }
 
         .relation-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
         .relation-box { border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: var(--surface); }
@@ -564,10 +568,14 @@
         .rel-item:last-child { margin-bottom: 0; }
 
         #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 2000; display: flex; flex-direction: column; gap: 8px; max-width: 420px; }
-        .toast { background: #1e293b; color: white; padding: 12px 18px; border-radius: 8px; font-size: 0.9rem; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 10px; animation: slideIn 0.25s ease-out; }
+        .toast { background: #1e293b; color: white; padding: 12px 14px; border-radius: 8px; font-size: 0.9rem; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 10px; animation: slideIn 0.25s ease-out; }
         .toast.success { border-left: 4px solid var(--success); }
         .toast.error { border-left: 4px solid var(--danger); }
         .toast.info { border-left: 4px solid var(--primary); }
+        .toast.warning { border-left: 4px solid var(--highlight); }
+        .toast-message { flex: 1; }
+        .toast-close { padding: 2px 6px; background: transparent; color: inherit; border: 0; font-size: 1.1rem; line-height: 1; }
+        .toast-close:hover { background: rgba(255,255,255,0.15); }
         @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
 
         #loader-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 3000; justify-content: center; align-items: center; flex-direction: column; gap: 12px; backdrop-filter: blur(2px); }
@@ -1450,17 +1458,17 @@ body.dark .hyp-pill.is-discarded { color: #f87171; }
         <div class="drawer-section">
             <div class="drawer-section-title">Nube Familiar (Google Drive)</div>
             <button type="button" onclick="syncFromGoogleCloud(); closeSideDrawer();">
-                ☁️ Cargar último .GED de la nube
+                Cargar último .GED de la nube
             </button>
             <button type="button" class="btn-success" onclick="saveToGoogleCloud(); closeSideDrawer();">
-                ☁️ Guardar versión .GED en la nube
+                Guardar versión .GED en la nube
             </button>
         </div>
 
         <div class="drawer-section">
             <div class="drawer-section-title">Importar / Exportar</div>
-            <button type="button" onclick="document.getElementById('gedcomInput').click()">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> Importar GEDCOM
+            <button type="button" onclick="openImportModal(); closeSideDrawer();">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> Importar
             </button>
             <button type="button" class="btn-secondary" onclick="exportToHtml(); closeSideDrawer();">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg> Exportar HTML
@@ -1605,6 +1613,56 @@ body.dark .hyp-pill.is-discarded { color: #f87171; }
             <button class="btn-outline btn-sm" onclick="zoomTree(1.2)" title="Acercar">➕</button>
             <button class="btn-outline btn-sm" onclick="zoomTree(0.8)" title="Alejar">➖</button>
             <button class="btn-outline btn-sm" onclick="resetTreeZoom()" title="Centrar / Reset">🎯</button>
+        </div>
+    </div>
+</div>
+
+<!-- INICIO PARA ÁRBOLES VACÍOS -->
+<div class="modal-overlay" id="welcomeScreenBg" onclick="if(event.target===this) closeWelcomeScreen()">
+    <div class="modal-box" style="max-width:640px;">
+        <div class="modal-header">
+            <div>
+                <h3 style="margin:0;">Comienza tu árbol familiar</h3>
+                <div style="font-size:0.85rem; color:var(--text-muted); margin-top:4px;">Elige cómo quieres empezar.</div>
+            </div>
+            <button type="button" class="btn-outline btn-sm" onclick="closeWelcomeScreen()" aria-label="Cerrar pantalla de inicio">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="startup-choice-grid">
+                <button type="button" class="startup-choice" onclick="chooseDeviceGedcomImport()">📂 Desde el dispositivo<small>Importar un archivo .GED</small></button>
+                <button type="button" class="startup-choice btn-secondary" onclick="startCloudImport()">Último archivo de la nube<small>Cargar desde Google Drive</small></button>
+                <button type="button" class="startup-choice btn-success" onclick="startNewTree()">＋ Crear desde cero<small>Añadir la primera persona</small></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL DE IMPORTACIÓN -->
+<div class="modal-overlay" id="importModalBg" onclick="if(event.target===this) closeImportModal()">
+    <div class="modal-box" style="max-width:560px;">
+        <div class="modal-header">
+            <div>
+                <h3 style="margin:0;">Importar archivo GEDCOM</h3>
+                <div style="font-size:0.85rem; color:var(--text-muted); margin-top:4px;">La importación reemplazará los datos del árbol abierto.</div>
+            </div>
+            <button type="button" class="btn-outline btn-sm" onclick="closeImportModal()" aria-label="Cerrar importación">✕</button>
+        </div>
+        <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+            <button type="button" class="startup-choice" onclick="chooseDeviceGedcomImport()">📂 Desde el dispositivo (.GED)</button>
+            <button type="button" class="startup-choice btn-secondary" onclick="startCloudImport()">Último archivo de la nube</button>
+            <button type="button" class="btn-outline" onclick="openCloudConfigModal()">Configurar nube o elegir una versión</button>
+        </div>
+    </div>
+</div>
+
+<!-- CONFIRMACIÓN DE ACCIONES IRREVERSIBLES -->
+<div class="modal-overlay" id="confirmModalBg" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle" onclick="if(event.target===this) cancelPendingConfirmation()">
+    <div class="modal-box" style="max-width:460px;">
+        <div class="modal-header"><h3 id="confirmModalTitle" style="margin:0;">Confirmar acción</h3></div>
+        <div class="modal-body"><p id="confirmModalMessage" style="margin:0;"></p></div>
+        <div class="modal-footer">
+            <button type="button" class="btn-secondary" id="confirmModalCancel">Cancelar</button>
+            <button type="button" class="btn-danger" id="confirmModalAccept">Confirmar</button>
         </div>
     </div>
 </div>
@@ -1910,7 +1968,7 @@ body.dark .hyp-pill.is-discarded { color: #f87171; }
   </div>
 </div>
 
-<div id="toast-container"></div>
+<div id="toast-container" aria-live="polite" aria-atomic="false"></div>
 <div id="loader-overlay" style="display: none;">
     <div class="spinner"></div>
     <div id="loader-text" style="font-weight:600; color:#ffffff;">Procesando...</div>
@@ -1918,29 +1976,11 @@ body.dark .hyp-pill.is-discarded { color: #f87171; }
 
 <script id="embedded-data" type="application/json">
 {
-  "people": [
-    {
-      "id": "@I1@",
-      "givenName": "Ejemplo",
-      "surname": "Genérico",
-      "name": "Ejemplo Genérico",
-      "sex": "M",
-      "birth": { "date": "", "place": "" },
-      "baptism": { "date": "", "place": "" },
-      "death": { "date": "", "place": "" },
-      "burial": { "date": "", "place": "" },
-      "professions": [],
-      "aliases": [],
-      "sources": [],
-      "media": [],
-      "famC": [],
-      "famS": []
-    }
-  ],
+  "people": [],
   "families": [],
   "possibilities": [],
   "session": {
-    "currentFocalId": "@I1@",
+    "currentFocalId": null,
     "activeView": "tree",
     "currentPage": 1,
     "pageSize": 25,
@@ -1948,8 +1988,8 @@ body.dark .hyp-pill.is-discarded { color: #f87171; }
   }
 }
 </script>
-<script> 
-    
+<script>
+
     /* ============================================================
        MÓDULO DE POSIBILIDADES E HIPÓTESIS
        ============================================================ */
@@ -2527,7 +2567,7 @@ body.dark .hyp-pill.is-discarded { color: #f87171; }
         return String(archive.id).replace(/[^A-Za-z0-9_-]/g, '_');
     }
 
-    
+
 
     function saveHypothesisDraft(silent = false) {
         const givenName = document.getElementById('hypGivenInput').value.trim();
@@ -2568,6 +2608,7 @@ body.dark .hyp-pill.is-discarded { color: #f87171; }
             archives,
             anchorPersonId,
             relationRole: existingHypothesis?.relationRole || '',
+            isOrphan: !anchorPersonId && Boolean(existingHypothesis?.isOrphan),
             clues
         };
 
@@ -2598,8 +2639,15 @@ body.dark .hyp-pill.is-discarded { color: #f87171; }
         return payload;
     }
 
-    function deleteCurrentHypothesis() {
-        if (!editingHypothesisId || !confirm('¿Eliminar esta hipótesis y sus vínculos?')) return;
+    async function deleteCurrentHypothesis() {
+        if (!editingHypothesisId) return;
+        const confirmed = await confirmAction({
+            title: 'Eliminar hipótesis',
+            message: '¿Eliminar esta hipótesis y sus vínculos?',
+            confirmText: 'Sí, eliminar',
+            danger: true
+        });
+        if (!confirmed) return;
         appData.possibilities = (appData.possibilities || []).filter(hyp => hyp.id !== editingHypothesisId);
         appData.sourceArchives = (appData.sourceArchives || []).map(archive => ({
             ...archive,
@@ -2642,9 +2690,14 @@ body.dark .hyp-pill.is-discarded { color: #f87171; }
         if (currentFocalId) renderInteractiveTree(currentFocalId);
     }
 
-    function promoteHypothesisToRealTree() {
+    async function promoteHypothesisToRealTree() {
         const saved = saveHypothesisDraft(true);
-        if (!saved || !confirm(`¿Confirmar a "${saved.givenName} ${saved.surname}" como persona real en el árbol?`)) return;
+        if (!saved || !await confirmAction({
+            title: 'Confirmar hipótesis',
+            message: `¿Confirmar a "${saved.givenName} ${saved.surname}" como persona real en el árbol?`,
+            confirmText: 'Confirmar',
+            danger: false
+        })) return;
         const id = generateUniqueId('I', appData.people);
         const person = {
             id,
@@ -2784,6 +2837,40 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
     function isSideDrawerOpen() {
         const drawer = document.getElementById('sideDrawer');
         return Boolean(drawer && drawer.classList.contains('open'));
+    }
+
+    function openImportModal() {
+        const modal = document.getElementById('importModalBg');
+        if (modal) modal.style.display = 'flex';
+    }
+
+    function closeImportModal() {
+        const modal = document.getElementById('importModalBg');
+        if (modal) modal.style.display = 'none';
+    }
+
+    function closeWelcomeScreen() {
+        const screen = document.getElementById('welcomeScreenBg');
+        if (screen) screen.style.display = 'none';
+    }
+
+    function chooseDeviceGedcomImport() {
+        closeWelcomeScreen();
+        closeImportModal();
+        closeSideDrawer();
+        document.getElementById('gedcomInput')?.click();
+    }
+
+    function startCloudImport() {
+        closeWelcomeScreen();
+        closeImportModal();
+        closeSideDrawer();
+        syncFromGoogleCloud('', true);
+    }
+
+    function startNewTree() {
+        closeWelcomeScreen();
+        createNewPersonQuick();
     }
 
     /* ============================================================
@@ -3252,6 +3339,10 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
             renderInteractiveTree(currentFocalId);
             centerCanvasOnNode(currentFocalId);
         }
+        if (appData.people.length === 0) {
+            const welcome = document.getElementById('welcomeScreenBg');
+            if (welcome) welcome.style.display = 'flex';
+        }
     });
 
     function toggleTheme() {
@@ -3274,18 +3365,87 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
         }
     }
 
-    function showToast(message, type = 'info') {
+    function showToast(message, type = 'info', duration = 4000) {
         const container = document.getElementById('toast-container');
+        if (!container) return;
         const toast = document.createElement('div');
         toast.className = `toast ${type}`;
-        const icon = type === 'success' ? '✓' : type === 'error' ? '✕' : 'ℹ';
-        toast.innerHTML = `<span>${icon}</span><span>${escapeHtml(message)}</span>`;
-        container.appendChild(toast);
-        setTimeout(() => {
+        const icon = type === 'success' ? '✓' : type === 'error' ? '✕' : type === 'warning' ? '⚠' : 'ℹ';
+        const iconEl = document.createElement('span');
+        iconEl.textContent = icon;
+        const messageEl = document.createElement('span');
+        messageEl.className = 'toast-message';
+        messageEl.textContent = message;
+        const closeButton = document.createElement('button');
+        closeButton.type = 'button';
+        closeButton.className = 'toast-close';
+        closeButton.setAttribute('aria-label', 'Cerrar notificación');
+        closeButton.textContent = '×';
+        let removalTimer;
+        const removeToast = () => {
+            if (removalTimer) clearTimeout(removalTimer);
             toast.style.opacity = '0';
             toast.style.transition = 'opacity 0.3s';
-            setTimeout(() => toast.remove(), 300);
-        }, 3600);
+            removalTimer = setTimeout(() => toast.remove(), 300);
+        };
+        closeButton.addEventListener('click', removeToast);
+        toast.append(iconEl, messageEl, closeButton);
+        container.appendChild(toast);
+        if (duration > 0) setTimeout(removeToast, duration);
+    }
+
+    let pendingConfirmation = null;
+
+    function confirmAction({
+        title = 'Confirmar acción',
+        message = '¿Deseas continuar?',
+        confirmText = 'Confirmar',
+        cancelText = 'Cancelar',
+        danger = true
+    } = {}) {
+        if (pendingConfirmation) return Promise.resolve(false);
+        const modal = document.getElementById('confirmModalBg');
+        const titleEl = document.getElementById('confirmModalTitle');
+        const messageEl = document.getElementById('confirmModalMessage');
+        const confirmButton = document.getElementById('confirmModalAccept');
+        const cancelButton = document.getElementById('confirmModalCancel');
+        if (!modal || !titleEl || !messageEl || !confirmButton || !cancelButton) {
+            return Promise.resolve(window.confirm(message));
+        }
+
+        titleEl.textContent = title;
+        messageEl.textContent = message;
+        confirmButton.textContent = confirmText;
+        confirmButton.className = danger ? 'btn-danger' : '';
+        cancelButton.textContent = cancelText;
+        modal.style.display = 'flex';
+
+        return new Promise(resolve => {
+            const finish = result => {
+                modal.style.display = 'none';
+                confirmButton.removeEventListener('click', onConfirm);
+                cancelButton.removeEventListener('click', onCancel);
+                document.removeEventListener('keydown', onKeydown);
+                pendingConfirmation = null;
+                resolve(result);
+            };
+            const onConfirm = () => finish(true);
+            const onCancel = () => finish(false);
+            const onKeydown = event => {
+                if (event.key === 'Escape') {
+                    event.stopPropagation();
+                    finish(false);
+                }
+            };
+            pendingConfirmation = onCancel;
+            confirmButton.addEventListener('click', onConfirm);
+            cancelButton.addEventListener('click', onCancel);
+            document.addEventListener('keydown', onKeydown);
+        });
+    }
+
+    function cancelPendingConfirmation() {
+        if (pendingConfirmation) pendingConfirmation();
     }
 
     function setLoading(isLoading, text = 'Procesando...') {
@@ -4812,33 +4972,38 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
     }
 
     async function handleFileImport(event) {
-        const file = event.target.files[0];
+        const file = event.target.files?.[0];
         if (!file) return;
-
-        if (appData.people.length > 0) {
-            const ok = confirm(`Vas a reemplazar los ${appData.people.length} registros actuales por el contenido de "${file.name}". ¿Continuar?`);
-            if (!ok) {
-                event.target.value = '';
-                return;
-            }
-        }
-
-        setLoading(true, `Importando ${file.name}...`);
-        await new Promise(r => setTimeout(r, 40));
 
         try {
             const buffer = await file.arrayBuffer();
-            const text = decodeGedcomBuffer(buffer);
+            await parseAndLoadGedcomText(decodeGedcomBuffer(buffer), file.name);
+        } catch (err) {
+            console.error(err);
+            showToast(`Error al importar "${file.name}": ${err.message}`, 'error');
+        } finally {
+            event.target.value = '';
+        }
+    }
+
+    async function parseAndLoadGedcomText(text, sourceLabel = 'GEDCOM') {
+        setLoading(true, `Importando ${sourceLabel}...`);
+        await new Promise(r => setTimeout(r, 40));
+
+        try {
             const records = unfoldGedcomLines(text);
             if (!records.some(r => r.tag === 'HEAD')) {
                 throw new Error('No se encontró el registro HEAD; el archivo no parece un GEDCOM válido.');
             }
-            if (!records.some(r => r.tag === 'INDI') && !records.some(r => r.tag === '_HYP')) {
-                throw new Error('No se encontraron registros INDI ni _HYP en el GEDCOM.');
+            if (!records.some(r => r.tag === 'INDI') &&
+                !records.some(r => r.tag === 'FAM') &&
+                !records.some(r => r.tag === '_HYP')) {
+                throw new Error('No se encontraron registros INDI, FAM ni _HYP en el GEDCOM.');
             }
 
             const sourceRegistry = new Map();
             const mediaRegistry = new Map();
+            const importedMediaItems = [];
 
             records.forEach(rec => {
                 if (rec.tag === 'SOUR' && rec.xref) {
@@ -4853,16 +5018,32 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
                     sourceRegistry.set(rec.xref, summary);
                 } else if (rec.tag === 'OBJE' && rec.xref) {
                     const objInfo = { title: '', data: '', type: '' };
+                    const personIds = [];
                     rec.lines.forEach(l => {
                         if (l.tag === 'FILE') objInfo.title = cleanPlaceholderValue(l.value) || objInfo.title;
                         else if (l.tag === 'TITL') objInfo.title = cleanPlaceholderValue(l.value) || objInfo.title;
                         else if (l.tag === 'FORM' || l.tag === 'TYPE') objInfo.type = cleanPlaceholderValue(l.value);
                         else if (l.tag === 'DATA' || l.tag === 'NOTE') objInfo.data = l.value.trim();
+                        else if (l.tag === '_MEDID') objInfo.id = cleanPlaceholderValue(l.value);
+                        else if (l.tag === '_DATE') objInfo.date = normalizeDateString(l.value);
+                        else if (l.tag === '_DESC') objInfo.description = l.value;
+                        else if (l.tag === '_PERSON' && cleanPlaceholderValue(l.value)) personIds.push(cleanPlaceholderValue(l.value));
                     });
                     if (!objInfo.data && isRenderableImageSrc(objInfo.title)) {
                         objInfo.data = objInfo.title;
                     }
                     mediaRegistry.set(rec.xref, objInfo);
+                    if (objInfo.data) {
+                        importedMediaItems.push({
+                            id: objInfo.id || rec.xref,
+                            title: objInfo.title || 'Fotografía',
+                            data: objInfo.data,
+                            type: objInfo.type || 'image/*',
+                            date: objInfo.date || '',
+                            description: objInfo.description || '',
+                            personIds
+                        });
+                    }
                 }
             });
 
@@ -5125,6 +5306,8 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
                             hyp.sex = normalizeSex(line.value);
                         } else if (line.tag === '_STAT') {
                             hyp.status = cleanPlaceholderValue(line.value) || 'study';
+                        } else if (line.tag === '_ORPHAN') {
+                            hyp.isOrphan = /^Y|true$/i.test(line.value.trim());
                         } else if (line.tag === '_DATE') {
                             hyp.approxDate = normalizeDateString(line.value);
                         } else if (line.tag === '_PLAC') {
@@ -5351,6 +5534,15 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
             const validated = validateAndRepairGraph(finalPeople, finalFamilies);
             appData.people = validated.people;
             appData.families = validated.families;
+            const remappedMediaItems = importedMediaItems.map(item => ({
+                ...item,
+                personIds: item.personIds.map(personId => indiIdRemap.get(personId) || personId)
+            }));
+            appData.mediaItems = mergeMediaItemsIntoAppData(
+                remappedMediaItems,
+                importMode !== 'merge'
+            );
+            appData.mediaItems.forEach(syncMediaItemToPeopleRecords);
             appData.sourceArchives = nextSourceArchives;
             appData.possibilities = importMode === 'merge'
                 ? [...(appData.possibilities || []), ...importedPossibilities]
@@ -5388,12 +5580,8 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
             const suffix = extraNotes.length > 0 ? ` (${extraNotes.join(', ')})` : '';
             const hypMsg = importedPossibilities.length > 0 ? ` y ${importedPossibilities.length} hipótesis` : '';
             showToast(`Importados: ${appData.people.length} personas, ${appData.families.length} familias${hypMsg}${suffix}`, 'success');
-        } catch (err) {
-            console.error(err);
-            showToast('Error al importar el archivo GEDCOM: ' + err.message, 'error');
         } finally {
             setLoading(false);
-            event.target.value = '';
         }
     }
 
@@ -5445,10 +5633,10 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
         showToast('Archivo HTML autocontenido exportado con estado de sesión y datos saneados', 'success');
     }
 
-    function exportToGedcom() {
+    function exportToGedcom({ returnStringOnly = false } = {}) {
         const validated = validateAndRepairGraph(appData.people, appData.families);
-        if (validated.people.length === 0 && !(appData.possibilities || []).length) {
-            showToast('No hay personas ni hipótesis registradas para exportar', 'error');
+        if (validated.people.length === 0 && validated.families.length === 0 && !(appData.possibilities || []).length) {
+            if (!returnStringOnly) showToast('No hay personas, familias ni hipótesis registradas para exportar', 'warning');
             return;
         }
 
@@ -5488,6 +5676,14 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
 
         lines.push('0 @SUBM1@ SUBM');
         lines.push('1 NAME Usuario Local');
+
+        const globalMediaXrefByData = new Map();
+        (appData.mediaItems || []).forEach((media, index) => {
+            if (media?.data) globalMediaXrefByData.set(media.data, {
+                xref: `@MED${index + 1}@`,
+                personIds: Array.isArray(media.personIds) ? media.personIds : []
+            });
+        });
 
         validated.people.forEach(p => {
             lines.push(`0 ${gedValue(p.id)} INDI`);
@@ -5550,6 +5746,11 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
 
             (p.media || []).forEach(media => {
                 if (!media || (!media.data && !media.title)) return;
+                const globalMedia = media.data ? globalMediaXrefByData.get(media.data) : null;
+                if (globalMedia?.personIds.includes(p.id)) {
+                    lines.push(`1 OBJE ${globalMedia.xref}`);
+                    return;
+                }
                 lines.push('1 OBJE');
                 lines.push(`2 FILE ${gedValue(media.title || 'archivo_multimedia')}`);
                 let mimeType = gedValue(media.type);
@@ -5599,6 +5800,20 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
             }
         });
 
+        (appData.mediaItems || []).forEach((media, index) => {
+            if (!media || typeof media.data !== 'string' || !media.data) return;
+            lines.push(`0 @MED${index + 1}@ OBJE`);
+            lines.push(`1 _MEDID ${gedValue(media.id || `MED_${index + 1}`)}`);
+            if (media.title) lines.push(`1 TITL ${gedValue(media.title)}`);
+            if (media.type) lines.push(`1 FORM ${gedValue(media.type)}`);
+            if (media.date) lines.push(`1 _DATE ${gedValue(media.date)}`);
+            appendGedcomTextField(1, '_DESC', media.description);
+            (media.personIds || []).forEach(personId => {
+                if (personId) lines.push(`1 _PERSON ${gedValue(personId)}`);
+            });
+            lines.push(`1 DATA ${gedValue(media.data)}`);
+        });
+
         // EXPORTAR POSIBILIDADES / PERSONAS HIPÓTESIS (_HYP)
         (appData.possibilities || []).forEach((hyp, idx) => {
             const rawHypId = gedValue(hyp.id || `HYP_${idx + 1}`);
@@ -5617,6 +5832,7 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
                 lines.push(`1 SEX ${hyp.sex}`);
             }
             if (hyp.status) lines.push(`1 _STAT ${gedValue(hyp.status)}`);
+            if (hyp.isOrphan) lines.push('1 _ORPHAN Y');
             if (hyp.approxDate) lines.push(`1 _DATE ${gedValue(hyp.approxDate)}`);
             if (hyp.place) lines.push(`1 _PLAC ${gedValue(hyp.place)}`);
             const anchorPersonId = getHypothesisAnchorPersonId(hyp);
@@ -5656,6 +5872,7 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
         lines.push('0 TRLR');
 
         const gedcomContent = lines.join('\r\n');
+        if (returnStringOnly) return gedcomContent;
         const blob = new Blob([gedcomContent], { type: 'text/plain;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -6159,9 +6376,8 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
         `;
 
         if (!isNew && existingPerson) {
-            deleteBtn.onclick = () => {
-                if (confirm('¿Eliminar permanentemente esta persona del registro?')) {
-                    deletePersonRecord(existingPerson.id);
+            deleteBtn.onclick = async () => {
+                if (await deletePersonRecord(existingPerson.id)) {
                     hasUnsavedChanges = false;
                     modalBreadcrumbs = [];
                     document.getElementById('modalBg').style.display = 'none';
@@ -6270,16 +6486,64 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
         }
     }
 
-    function deletePersonRecord(personId) {
+    async function deletePersonRecord(personId) {
+        const person = findPerson(personId);
+        if (!person) {
+            showToast('El registro seleccionado ya no existe.', 'warning');
+            return false;
+        }
+        const personName = formatDisplayCardName(person);
+        const confirmed = await confirmAction({
+            title: 'Eliminar persona',
+            message: `¿Eliminar permanentemente a "${personName}"? Se actualizarán sus referencias familiares, multimedia e hipótesis.`,
+            confirmText: 'Sí, eliminar',
+            danger: true
+        });
+        if (!confirmed) return false;
+
+        let mediaReferencesCleaned = 0;
+        (appData.mediaItems || []).forEach(media => {
+            const personIds = Array.isArray(media.personIds) ? media.personIds : [];
+            if (personIds.includes(personId)) {
+                media.personIds = personIds.filter(id => id !== personId);
+                mediaReferencesCleaned++;
+            }
+        });
+
+        let hypothesisLinksCleaned = 0;
+        const hypothesesLosingAnchor = new Set();
+        let orphanHypotheses = 0;
+        (appData.possibilities || []).forEach(hypothesis => {
+            if (getHypothesisAnchorPersonId(hypothesis) === personId) {
+                hypothesesLosingAnchor.add(hypothesis);
+            }
+            const linksBefore = Array.isArray(hypothesis.links) ? hypothesis.links : [];
+            hypothesis.links = linksBefore.filter(link =>
+                !(link && link.kind === 'person' && link.targetId === personId)
+            );
+            hypothesisLinksCleaned += linksBefore.length - hypothesis.links.length;
+        });
+
         appData.people = appData.people.filter(x => x.id !== personId);
         appData.families.forEach(f => {
             if (f.husband === personId) f.husband = null;
             if (f.wife === personId) f.wife = null;
             f.children = (f.children || []).filter(cId => cId !== personId);
         });
+        (appData.possibilities || []).forEach(hypothesis => {
+            if (hypothesesLosingAnchor.has(hypothesis)) {
+                const nextAnchor = (hypothesis.links || []).find(link =>
+                    link.kind === 'person' && findPerson(link.targetId)
+                )?.targetId || '';
+                hypothesis.anchorPersonId = nextAnchor;
+                hypothesis.isOrphan = !nextAnchor;
+                if (!nextAnchor) orphanHypotheses++;
+            }
+        });
         const validated = validateAndRepairGraph(appData.people, appData.families);
         appData.people = validated.people;
         appData.families = validated.families;
+        (appData.mediaItems || []).forEach(syncMediaItemToPeopleRecords);
 
         if (currentFocalId === personId) {
             currentFocalId = appData.people[0]?.id || null;
@@ -6288,8 +6552,13 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
         if (highlightedPersonId === personId) {
             highlightedPersonId = null;
         }
-        showToast('Persona eliminada del registro', 'info');
+        if (orphanHypotheses > 0) {
+            showToast(`Persona eliminada. ${orphanHypotheses} hipótesis quedaron sin ancla; se actualizaron ${hypothesisLinksCleaned} vínculos y ${mediaReferencesCleaned} referencias multimedia.`, 'warning', 6000);
+        } else {
+            showToast(`Persona eliminada; se actualizaron ${hypothesisLinksCleaned} vínculos y ${mediaReferencesCleaned} referencias multimedia.`, 'success');
+        }
         refreshViewsAfterEdit();
+        return true;
     }
 
     function saveAllModalChanges(silent = false) {
@@ -6477,6 +6746,12 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
     }
 
     document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && pendingConfirmation) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            cancelPendingConfirmation();
+            return;
+        }
         const modalBg = document.getElementById('modalBg');
         const isModalOpen = Boolean(modalBg && modalBg.style.display === 'flex');
 
@@ -6490,8 +6765,19 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
             return;
         }
 
-        if (e.key === 'Escape' && isSideDrawerOpen()) {
-            closeSideDrawer();
+        if (e.key === 'Escape') {
+            const cloudConfig = document.getElementById('cloudConfigModalBg');
+            const importModal = document.getElementById('importModalBg');
+            const welcome = document.getElementById('welcomeScreenBg');
+            if (cloudConfig && cloudConfig.style.display === 'flex') {
+                closeCloudConfigModal();
+            } else if (importModal && importModal.style.display === 'flex') {
+                closeImportModal();
+            } else if (welcome && welcome.style.display === 'flex') {
+                closeWelcomeScreen();
+            } else if (isSideDrawerOpen()) {
+                closeSideDrawer();
+            }
         }
     });
 
@@ -6836,6 +7122,36 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
             .filter(item => item.data);
     }
 
+    function mergeMediaItemsIntoAppData(incomingItems, replaceExisting = false) {
+        const merged = replaceExisting
+            ? []
+            : normalizeGlobalMediaItems(appData.mediaItems).map(item => ({ ...item, personIds: [...item.personIds] }));
+        const usedIds = new Set(merged.map(item => item.id));
+
+        normalizeGlobalMediaItems(incomingItems).forEach(incoming => {
+            const existing = merged.find(item => item.data && item.data === incoming.data);
+            if (existing) {
+                existing.personIds = [...new Set([...(existing.personIds || []), ...incoming.personIds])];
+                existing.title = existing.title || incoming.title;
+                existing.type = existing.type || incoming.type;
+                existing.date = existing.date || incoming.date;
+                existing.description = existing.description || incoming.description;
+                return;
+            }
+
+            let id = incoming.id;
+            if (usedIds.has(id)) {
+                do {
+                    id = `MED_IMPORT_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+                } while (usedIds.has(id));
+            }
+            usedIds.add(id);
+            merged.push({ ...incoming, id, personIds: [...new Set(incoming.personIds)] });
+        });
+
+        return merged;
+    }
+
     function openGlobalMediaModal() {
         migrateLegacyPersonMediaIfNeeded();
         pendingGlobalMediaFile = null;
@@ -7071,8 +7387,13 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
         showToast('Descripción y etiquetas actualizadas', 'success');
     }
 
-    function deleteGlobalMediaItem(encodedId) {
-        if (!confirm('¿Eliminar esta fotografía de la galería y de las fichas vinculadas?')) return;
+    async function deleteGlobalMediaItem(encodedId) {
+        if (!await confirmAction({
+            title: 'Eliminar fotografía',
+            message: '¿Eliminar esta fotografía de la galería y de las fichas vinculadas?',
+            confirmText: 'Sí, eliminar',
+            danger: true
+        })) return;
         const mediaId = decodeURIComponent(encodedId);
         const index = (appData.mediaItems || []).findIndex(item => item.id === mediaId);
         if (index === -1) return;
@@ -7219,7 +7540,7 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
         btn.style.outline = nextOpen ? '2px solid var(--primary)' : '';
     }
 
-    
+
 }
 
 /* ============================================================
@@ -7310,47 +7631,30 @@ async function loadCloudVersionsList() {
 function loadSelectedCloudVersion() {
     const selectedFile = document.getElementById("cloudVersionsSelect")?.value || "";
     closeCloudConfigModal();
-    syncFromGoogleCloud(selectedFile);
+    closeImportModal();
+    closeWelcomeScreen();
+    syncFromGoogleCloud(selectedFile, true);
 }
 
-/**
- * Parsea un string GEDCOM (reutilizando la misma lógica que handleFileImport)
- */
 function applyGedcomTextToApp(gedcomText, label = "nube") {
-    const records = unfoldGedcomLines(gedcomText);
-    if (!records.some(r => r.tag === "INDI") && !records.some(r => r.tag === "_HYP")) {
-        throw new Error("El archivo .ged recibido no contiene registros INDI ni _HYP.");
-    }
-
-    const sourceRegistry = new Map();
-    const mediaRegistry = new Map();
-    records.forEach(rec => {
-        if (rec.tag === "SOUR" && rec.xref) {
-            const titl = rec.lines.find(l => l.tag === "TITL")?.value || rec.xref;
-            sourceRegistry.set(rec.xref, cleanPlaceholderValue(titl) || rec.xref);
-        } else if (rec.tag === "OBJE" && rec.xref) {
-            const obj = { title: "", data: "", type: "" };
-            rec.lines.forEach(l => {
-                if (l.tag === "FILE" || l.tag === "TITL") obj.title = cleanPlaceholderValue(l.value) || obj.title;
-                else if (l.tag === "FORM" || l.tag === "TYPE") obj.type = cleanPlaceholderValue(l.value);
-                else if (l.tag === "DATA" || l.tag === "NOTE") obj.data = l.value.trim();
-            });
-            mediaRegistry.set(rec.xref, obj);
-        }
-    });
-
-    // Para mantener 100% paridad con handleFileImport, lo más limpio es crear un File virtual
-    // o extraer una función parseGedcomContent(text) compartida por handleFileImport y syncFromGoogleCloud.
-    const virtualFile = new File([gedcomText], `${label}.ged`, { type: "text/plain" });
-    return handleFileImport({ target: { files: [virtualFile], value: "" } });
+    return parseAndLoadGedcomText(gedcomText, label);
 }
 
-async function syncFromGoogleCloud(specificFile = "") {
+async function syncFromGoogleCloud(specificFile = "", skipReplacementConfirm = false) {
     const creds = ensureGasCredentials(true);
     if (!creds) return;
 
-    if (appData.people.length > 0) {
-        const ok = confirm("Se cargarán los datos desde Google Drive y reemplazarán los registros actuales en pantalla. ¿Continuar?");
+    const hasCurrentData = appData.people.length > 0 ||
+        appData.families.length > 0 ||
+        (appData.possibilities || []).length > 0 ||
+        (appData.mediaItems || []).length > 0;
+    if (!skipReplacementConfirm && hasCurrentData) {
+        const ok = await confirmAction({
+            title: "Reemplazar árbol actual",
+            message: "Se cargarán los datos desde Google Drive y reemplazarán los registros actuales en pantalla. ¿Continuar?",
+            confirmText: "Cargar y reemplazar",
+            danger: true
+        });
         if (!ok) return;
     }
 
@@ -7387,86 +7691,24 @@ async function syncFromGoogleCloud(specificFile = "") {
  * (extraído de exportToGedcom para poder enviarlo por POST sin forzar descarga)
  */
 function buildGedcomStringFromAppData() {
-    const validated = validateAndRepairGraph(appData.people, appData.families);
-    const gedValue = (v) => String(v == null ? "" : v).replace(/[\r\n]+/g, " ").trim();
-    const lines = [
-        "0 HEAD",
-        "1 SOUR Gestor_Genealogico_Local_Pro",
-        "1 GEDC",
-        "2 VERS 5.5.1",
-        "2 FORM LINEAGE-LINKED",
-        "1 CHAR UTF-8"
-    ];
-
-    validated.people.forEach(p => {
-        lines.push(`0 ${gedValue(p.id)} INDI`);
-        const given = gedValue(cleanPlaceholderValue(p.givenName));
-        const surname = gedValue(cleanPlaceholderValue(p.surname));
-        if (given || surname) {
-            lines.push(`1 NAME ${given} /${surname}/`.replace(/\s+\//, " /"));
-            if (given) lines.push(`2 GIVN ${given}`);
-            if (surname) lines.push(`2 SURN ${surname}`);
-        } else {
-            lines.push(`1 NAME ${gedValue(cleanPlaceholderValue(p.name)) || "Sin nombre"}`);
-        }
-        if (p.sex === "M" || p.sex === "F") lines.push(`1 SEX ${p.sex}`);
-        (p.aliases || []).forEach(a => { if (cleanPlaceholderValue(a)) lines.push(`1 NICK ${gedValue(a)}`); });
-        (p.professions || []).forEach(pr => { if (cleanPlaceholderValue(pr)) lines.push(`1 OCCU ${gedValue(pr)}`); });
-        if (p.birth?.date || p.birth?.place) {
-            lines.push("1 BIRT");
-            if (p.birth.date) lines.push(`2 DATE ${gedValue(p.birth.date)}`);
-            if (p.birth.place) lines.push(`2 PLAC ${gedValue(p.birth.place)}`);
-        }
-        if (p.baptism?.date || p.baptism?.place) {
-            lines.push("1 CHR");
-            if (p.baptism.date) lines.push(`2 DATE ${gedValue(p.baptism.date)}`);
-            if (p.baptism.place) lines.push(`2 PLAC ${gedValue(p.baptism.place)}`);
-        }
-        if (p.death?.date || p.death?.place) {
-            lines.push("1 DEAT");
-            if (p.death.date) lines.push(`2 DATE ${gedValue(p.death.date)}`);
-            if (p.death.place) lines.push(`2 PLAC ${gedValue(p.death.place)}`);
-        }
-        if (p.burial?.date || p.burial?.place) {
-            lines.push("1 BURI");
-            if (p.burial.date) lines.push(`2 DATE ${gedValue(p.burial.date)}`);
-            if (p.burial.place) lines.push(`2 PLAC ${gedValue(p.burial.place)}`);
-        }
-        (p.sources || []).forEach(s => {
-            if (cleanPlaceholderValue(s)) {
-                lines.push("1 SOUR");
-                lines.push(`2 PAGE ${gedValue(s)}`);
-            }
-        });
-        [...new Set(p.famC || [])].forEach(fid => lines.push(`1 FAMC ${gedValue(fid)}`));
-        [...new Set(p.famS || [])].forEach(fid => lines.push(`1 FAMS ${gedValue(fid)}`));
-    });
-
-    validated.families.forEach(f => {
-        if (!f.husband && !f.wife && (!f.children || f.children.length === 0)) return;
-        lines.push(`0 ${gedValue(f.id)} FAM`);
-        if (f.husband) lines.push(`1 HUSB ${gedValue(f.husband)}`);
-        if (f.wife) lines.push(`1 WIFE ${gedValue(f.wife)}`);
-        [...new Set(f.children || [])].forEach(cid => lines.push(`1 CHIL ${gedValue(cid)}`));
-        if (f.isMarried || f.marriage?.date || f.marriage?.place || f.marriage?.banquetPlace) {
-            lines.push("1 MARR");
-            if (f.marriage?.date) lines.push(`2 DATE ${gedValue(f.marriage.date)}`);
-            if (f.marriage?.place) lines.push(`2 PLAC ${gedValue(f.marriage.place)}`);
-            if (f.marriage?.banquetPlace) lines.push(`2 _BANQ ${gedValue(f.marriage.banquetPlace)}`);
-        }
-    });
-
-    lines.push("0 TRLR");
-    return lines.join("\r\n");
+    return exportToGedcom({ returnStringOnly: true }) || '';
 }
 
 async function saveToGoogleCloud() {
+    const hasRecords = appData.people.length > 0 ||
+        appData.families.length > 0 ||
+        (appData.possibilities || []).length > 0;
+    if (!hasRecords) {
+        showToast("El proyecto está vacío; añade personas, familias o hipótesis antes de guardarlo en Drive.", "warning");
+        return;
+    }
+
     const creds = ensureGasCredentials(true);
     if (!creds) return;
 
     const gedcomContent = buildGedcomStringFromAppData();
-    if (!gedcomContent.includes("INDI")) {
-        showToast("No hay personas para guardar en la nube.", "error");
+    if (!gedcomContent.trim()) {
+        showToast("No se pudo generar un GEDCOM con los registros actuales.", "warning");
         return;
     }
 
@@ -7500,7 +7742,7 @@ async function saveToGoogleCloud() {
   <div class="modal-box" style="max-width: 520px;">
     <div class="modal-header">
       <div>
-        <h3 style="margin:0;">☁️ Conexión con Google Drive</h3>
+        <h3 style="margin:0;">Conexión con Google Drive</h3>
         <div style="font-size:0.82rem; color:var(--text-muted); margin-top:4px;">
           Sincroniza archivos <code>.ged</code> versionados para la familia
         </div>
