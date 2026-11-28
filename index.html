@@ -1448,6 +1448,19 @@ body.dark .hyp-pill.is-discarded { color: #f87171; }
         </div>
 
         <div class="drawer-section">
+            <div class="drawer-section-title">Nube Familiar (Google Drive)</div>
+            <button type="button" onclick="syncFromGoogleCloud(); closeSideDrawer();">
+                ☁️ Cargar último .GED de la nube
+            </button>
+            <button type="button" class="btn-success" onclick="saveToGoogleCloud(); closeSideDrawer();">
+                ☁️ Guardar versión .GED en la nube
+            </button>
+            <button type="button" class="btn-outline" onclick="openCloudConfigModal(); closeSideDrawer();">
+                🔑 Clave y versiones en Drive
+            </button>
+        </div>
+
+        <div class="drawer-section">
             <div class="drawer-section-title">Importar / Exportar</div>
             <button type="button" onclick="document.getElementById('gedcomInput').click()">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> Importar GEDCOM
@@ -7208,8 +7221,324 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
         btn.setAttribute('aria-expanded', String(nextOpen));
         btn.style.outline = nextOpen ? '2px solid var(--primary)' : '';
     }
+
+    
+}
+
+/* ============================================================
+   CONEXIÓN CON GOOGLE APPS SCRIPT (CARGA Y GUARDADO .GED)
+   ============================================================ */
+const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbz0pZX54kROy2evJONp7KSTtelDvTqxSnRHOdOZnoHJmMpRFMEXFo0O4oc0Y8bz8O6x/exec";
+const GAS_URL_STORAGE_KEY = "gedcom_gas_web_app_url";
+const GAS_KEY_STORAGE_KEY = "gedcom_gas_family_key";
+
+function getGasUrl() {
+    try {
+        return (localStorage.getItem(GAS_URL_STORAGE_KEY) || DEFAULT_GAS_URL).trim();
+    } catch (_) {
+        return DEFAULT_GAS_URL;
+    }
+}
+
+function getGasKey() {
+    try {
+        return (localStorage.getItem(GAS_KEY_STORAGE_KEY) || "").trim();
+    } catch (_) {
+        return "";
+    }
+}
+
+function ensureGasCredentials(promptIfMissing = true) {
+    const url = getGasUrl();
+    let key = getGasKey();
+    if (!key && promptIfMissing) {
+        const entered = window.prompt("Introduce la clave familiar para conectar con Google Drive:");
+        if (entered && entered.trim()) {
+            key = entered.trim();
+            try { localStorage.setItem(GAS_KEY_STORAGE_KEY, key); } catch (_) {}
+        }
+    }
+    if (!url || !key) {
+        showToast("Configura primero la clave familiar en 'Clave y versiones en Drive'.", "error");
+        return null;
+    }
+    return { url, key };
+}
+
+function openCloudConfigModal() {
+    document.getElementById("cloudScriptUrlInput").value = getGasUrl();
+    document.getElementById("cloudKeyInput").value = getGasKey();
+    document.getElementById("cloudConfigModalBg").style.display = "flex";
+    if (getGasKey()) {
+        loadCloudVersionsList();
+    }
+}
+
+function closeCloudConfigModal() {
+    document.getElementById("cloudConfigModalBg").style.display = "none";
+}
+
+function saveCloudCredentials() {
+    const url = (document.getElementById("cloudScriptUrlInput")?.value || "").trim() || DEFAULT_GAS_URL;
+    const key = (document.getElementById("cloudKeyInput")?.value || "").trim();
+    try {
+        localStorage.setItem(GAS_URL_STORAGE_KEY, url);
+        localStorage.setItem(GAS_KEY_STORAGE_KEY, key);
+    } catch (_) {}
+    showToast("Configuración de nube guardada en este navegador", "success");
+}
+
+async function loadCloudVersionsList() {
+    const creds = ensureGasCredentials(false);
+    if (!creds) return;
+
+    try {
+        const endpoint = `${creds.url}?key=${encodeURIComponent(creds.key)}`;
+        const res = await fetch(endpoint, { method: "GET" });
+        const data = await res.json();
+        if (!data.ok) {
+            showToast(data.error || "No se pudieron listar las versiones", "error");
+            return;
+        }
+        const select = document.getElementById("cloudVersionsSelect");
+        if (!select) return;
+        const versions = Array.isArray(data.versions) ? data.versions : [];
+        select.innerHTML = `<option value="">Más reciente (${escapeHtml(data.latestName || "ninguno")})</option>` +
+            versions.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
+    } catch (err) {
+        showToast("Error consultando versiones: " + err.message, "error");
+    }
+}
+
+function loadSelectedCloudVersion() {
+    const selectedFile = document.getElementById("cloudVersionsSelect")?.value || "";
+    closeCloudConfigModal();
+    syncFromGoogleCloud(selectedFile);
+}
+
+/**
+ * Parsea un string GEDCOM (reutilizando la misma lógica que handleFileImport)
+ */
+function applyGedcomTextToApp(gedcomText, label = "nube") {
+    const records = unfoldGedcomLines(gedcomText);
+    if (!records.some(r => r.tag === "INDI") && !records.some(r => r.tag === "_HYP")) {
+        throw new Error("El archivo .ged recibido no contiene registros INDI ni _HYP.");
+    }
+
+    const sourceRegistry = new Map();
+    const mediaRegistry = new Map();
+    records.forEach(rec => {
+        if (rec.tag === "SOUR" && rec.xref) {
+            const titl = rec.lines.find(l => l.tag === "TITL")?.value || rec.xref;
+            sourceRegistry.set(rec.xref, cleanPlaceholderValue(titl) || rec.xref);
+        } else if (rec.tag === "OBJE" && rec.xref) {
+            const obj = { title: "", data: "", type: "" };
+            rec.lines.forEach(l => {
+                if (l.tag === "FILE" || l.tag === "TITL") obj.title = cleanPlaceholderValue(l.value) || obj.title;
+                else if (l.tag === "FORM" || l.tag === "TYPE") obj.type = cleanPlaceholderValue(l.value);
+                else if (l.tag === "DATA" || l.tag === "NOTE") obj.data = l.value.trim();
+            });
+            mediaRegistry.set(rec.xref, obj);
+        }
+    });
+
+    // Para mantener 100% paridad con handleFileImport, lo más limpio es crear un File virtual
+    // o extraer una función parseGedcomContent(text) compartida por handleFileImport y syncFromGoogleCloud.
+    const virtualFile = new File([gedcomText], `${label}.ged`, { type: "text/plain" });
+    return handleFileImport({ target: { files: [virtualFile], value: "" } });
+}
+
+async function syncFromGoogleCloud(specificFile = "") {
+    const creds = ensureGasCredentials(true);
+    if (!creds) return;
+
+    if (appData.people.length > 0) {
+        const ok = confirm("Se cargarán los datos desde Google Drive y reemplazarán los registros actuales en pantalla. ¿Continuar?");
+        if (!ok) return;
+    }
+
+    setLoading(true, "Descargando .GED desde Google Drive...");
+    try {
+        let endpoint = `${creds.url}?key=${encodeURIComponent(creds.key)}`;
+        if (specificFile) {
+            endpoint += `&file=${encodeURIComponent(specificFile)}`;
+        }
+        const response = await fetch(endpoint, { method: "GET" });
+        const data = await response.json();
+
+        if (!data.ok) {
+            throw new Error(data.error || "Respuesta no válida del script de Google.");
+        }
+        if (!data.content || !data.content.trim()) {
+            showToast("La carpeta en Drive está vacía (no hay archivos .ged todavía).", "info");
+            return;
+        }
+
+        setLoading(false);
+        await applyGedcomTextToApp(data.content, data.latestName || "nube");
+        showToast(`Cargado desde Drive: ${data.latestName || "archivo .ged"}`, "success");
+    } catch (err) {
+        console.error(err);
+        showToast("Error al cargar desde Google Drive: " + err.message, "error");
+    } finally {
+        setLoading(false);
+    }
+}
+
+/**
+ * Construye el texto GEDCOM actual a partir de appData
+ * (extraído de exportToGedcom para poder enviarlo por POST sin forzar descarga)
+ */
+function buildGedcomStringFromAppData() {
+    const validated = validateAndRepairGraph(appData.people, appData.families);
+    const gedValue = (v) => String(v == null ? "" : v).replace(/[\r\n]+/g, " ").trim();
+    const lines = [
+        "0 HEAD",
+        "1 SOUR Gestor_Genealogico_Local_Pro",
+        "1 GEDC",
+        "2 VERS 5.5.1",
+        "2 FORM LINEAGE-LINKED",
+        "1 CHAR UTF-8"
+    ];
+
+    validated.people.forEach(p => {
+        lines.push(`0 ${gedValue(p.id)} INDI`);
+        const given = gedValue(cleanPlaceholderValue(p.givenName));
+        const surname = gedValue(cleanPlaceholderValue(p.surname));
+        if (given || surname) {
+            lines.push(`1 NAME ${given} /${surname}/`.replace(/\s+\//, " /"));
+            if (given) lines.push(`2 GIVN ${given}`);
+            if (surname) lines.push(`2 SURN ${surname}`);
+        } else {
+            lines.push(`1 NAME ${gedValue(cleanPlaceholderValue(p.name)) || "Sin nombre"}`);
+        }
+        if (p.sex === "M" || p.sex === "F") lines.push(`1 SEX ${p.sex}`);
+        (p.aliases || []).forEach(a => { if (cleanPlaceholderValue(a)) lines.push(`1 NICK ${gedValue(a)}`); });
+        (p.professions || []).forEach(pr => { if (cleanPlaceholderValue(pr)) lines.push(`1 OCCU ${gedValue(pr)}`); });
+        if (p.birth?.date || p.birth?.place) {
+            lines.push("1 BIRT");
+            if (p.birth.date) lines.push(`2 DATE ${gedValue(p.birth.date)}`);
+            if (p.birth.place) lines.push(`2 PLAC ${gedValue(p.birth.place)}`);
+        }
+        if (p.baptism?.date || p.baptism?.place) {
+            lines.push("1 CHR");
+            if (p.baptism.date) lines.push(`2 DATE ${gedValue(p.baptism.date)}`);
+            if (p.baptism.place) lines.push(`2 PLAC ${gedValue(p.baptism.place)}`);
+        }
+        if (p.death?.date || p.death?.place) {
+            lines.push("1 DEAT");
+            if (p.death.date) lines.push(`2 DATE ${gedValue(p.death.date)}`);
+            if (p.death.place) lines.push(`2 PLAC ${gedValue(p.death.place)}`);
+        }
+        if (p.burial?.date || p.burial?.place) {
+            lines.push("1 BURI");
+            if (p.burial.date) lines.push(`2 DATE ${gedValue(p.burial.date)}`);
+            if (p.burial.place) lines.push(`2 PLAC ${gedValue(p.burial.place)}`);
+        }
+        (p.sources || []).forEach(s => {
+            if (cleanPlaceholderValue(s)) {
+                lines.push("1 SOUR");
+                lines.push(`2 PAGE ${gedValue(s)}`);
+            }
+        });
+        [...new Set(p.famC || [])].forEach(fid => lines.push(`1 FAMC ${gedValue(fid)}`));
+        [...new Set(p.famS || [])].forEach(fid => lines.push(`1 FAMS ${gedValue(fid)}`));
+    });
+
+    validated.families.forEach(f => {
+        if (!f.husband && !f.wife && (!f.children || f.children.length === 0)) return;
+        lines.push(`0 ${gedValue(f.id)} FAM`);
+        if (f.husband) lines.push(`1 HUSB ${gedValue(f.husband)}`);
+        if (f.wife) lines.push(`1 WIFE ${gedValue(f.wife)}`);
+        [...new Set(f.children || [])].forEach(cid => lines.push(`1 CHIL ${gedValue(cid)}`));
+        if (f.isMarried || f.marriage?.date || f.marriage?.place || f.marriage?.banquetPlace) {
+            lines.push("1 MARR");
+            if (f.marriage?.date) lines.push(`2 DATE ${gedValue(f.marriage.date)}`);
+            if (f.marriage?.place) lines.push(`2 PLAC ${gedValue(f.marriage.place)}`);
+            if (f.marriage?.banquetPlace) lines.push(`2 _BANQ ${gedValue(f.marriage.banquetPlace)}`);
+        }
+    });
+
+    lines.push("0 TRLR");
+    return lines.join("\r\n");
+}
+
+async function saveToGoogleCloud() {
+    const creds = ensureGasCredentials(true);
+    if (!creds) return;
+
+    const gedcomContent = buildGedcomStringFromAppData();
+    if (!gedcomContent.includes("INDI")) {
+        showToast("No hay personas para guardar en la nube.", "error");
+        return;
+    }
+
+    setLoading(true, "Guardando nueva versión .GED en Google Drive...");
+    try {
+        const response = await fetch(creds.url, {
+            method: "POST",
+            // text/plain evita el preflight CORS de Apps Script y permite leer e.postData.contents
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+                key: creds.key,
+                content: gedcomContent
+            })
+        });
+        const data = await response.json();
+        if (!data.ok) {
+            throw new Error(data.error || "Error al guardar en Google Drive.");
+        }
+        showToast(`Guardado en Drive como ${data.savedName}`, "success");
+    } catch (err) {
+        console.error(err);
+        showToast("Error al guardar en la nube: " + err.message, "error");
+    } finally {
+        setLoading(false);
+    }
 }
 
 </script>
+<!-- MODAL CONEXIÓN NUBE GOOGLE APPS SCRIPT -->
+<div class="modal-overlay" id="cloudConfigModalBg" onclick="if(event.target===this) closeCloudConfigModal()">
+  <div class="modal-box" style="max-width: 520px;">
+    <div class="modal-header">
+      <div>
+        <h3 style="margin:0;">☁️ Conexión con Google Drive</h3>
+        <div style="font-size:0.82rem; color:var(--text-muted); margin-top:4px;">
+          Sincroniza archivos <code>.ged</code> versionados para la familia
+        </div>
+      </div>
+      <button type="button" class="btn-outline btn-sm" onclick="closeCloudConfigModal()">✕</button>
+    </div>
+    <div class="modal-body" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="field-row-protected">
+        <label for="cloudScriptUrlInput">URL de Web App (Apps Script)</label>
+        <input type="text" id="cloudScriptUrlInput" style="width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--text);">
+      </div>
+      <div class="field-row-protected">
+        <label for="cloudKeyInput">Clave familiar (<code>CLAVE_FAMILIAR</code>)</label>
+        <input type="password" id="cloudKeyInput" placeholder="Introduce la clave familiar..." style="width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--text);">
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn-outline btn-sm" onclick="saveCloudCredentials(); loadCloudVersionsList();">
+          Listar versiones en Drive
+        </button>
+      </div>
+      <div class="field-row-protected">
+        <label for="cloudVersionsSelect">Versiones disponibles en la carpeta</label>
+        <div style="display:flex; gap:8px;">
+          <select id="cloudVersionsSelect" style="flex:1;">
+            <option value="">(Más reciente por defecto)</option>
+          </select>
+          <button type="button" class="btn-sm" onclick="loadSelectedCloudVersion()">Cargar versión</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-secondary" onclick="closeCloudConfigModal()">Cerrar</button>
+      <button type="button" class="btn-success" onclick="saveCloudCredentials(); closeCloudConfigModal();">Guardar conexión</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>
