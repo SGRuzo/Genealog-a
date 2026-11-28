@@ -64,8 +64,11 @@
         .container { max-width: 1200px; margin: auto; background: var(--surface); padding: 24px; border-radius: 12px; box-shadow: 0 4px 15px var(--shadow); transition: background 0.2s, box-shadow 0.2s; }
 
         /* Toolbar & Controls */
-        .header-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+        .header-bar { position: sticky; top: 0; z-index: 1200; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 20px; padding: 12px 0 20px; border-bottom: 1px solid var(--border); background: var(--surface); }
         .header-bar h2 { margin: 0; font-size: 1.4rem; display: flex; align-items: center; gap: 10px; }
+        .current-file-label { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; flex: 1 0 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--filter-bg); font-size: 0.84rem; }
+        .current-file-label strong { flex: 0 0 auto; }
+        .current-file-label-value { min-width: 0; overflow-wrap: anywhere; color: var(--text-muted); }
 
         button { padding: 8px 14px; cursor: pointer; background: var(--primary); color: white; border: none; border-radius: 6px; font-size: 0.9rem; font-weight: 500; transition: background 0.15s, transform 0.1s; display: inline-flex; align-items: center; gap: 6px; }
         button:hover { background: var(--primary-hover); }
@@ -177,6 +180,8 @@
         .search-box { flex: 1; min-width: 240px; position: relative; display: flex; align-items: center; }
         .search-box svg { position: absolute; left: 12px; color: var(--text-muted); pointer-events: none; }
         .search-box input { width: 100%; padding: 8px 12px 8px 36px; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 6px; font-size: 0.9rem; }
+        .table-filter-notice { display: none; flex: 1 0 100%; color: var(--text-muted); font-size: 0.82rem; }
+        .table-filter-notice.active { display: block; }
         .pagination-controls { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; color: var(--text-muted); }
         select { padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font-size: 0.85rem; }
 
@@ -567,7 +572,7 @@
         .rel-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; background: var(--filter-bg); border-radius: 6px; margin-bottom: 6px; font-size: 0.85rem; }
         .rel-item:last-child { margin-bottom: 0; }
 
-        #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 2000; display: flex; flex-direction: column; gap: 8px; max-width: 420px; }
+        #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 3100; display: flex; flex-direction: column; gap: 8px; max-width: 420px; }
         .toast { background: #1e293b; color: white; padding: 12px 14px; border-radius: 8px; font-size: 0.9rem; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 10px; animation: slideIn 0.25s ease-out; }
         .toast.success { border-left: 4px solid var(--success); }
         .toast.error { border-left: 4px solid var(--danger); }
@@ -1446,7 +1451,7 @@ body.dark .hyp-pill.is-discarded { color: #f87171; }
     </div>
 
     <div class="drawer-body">
-        <input type="file" id="gedcomInput" accept=".ged,.gpkg,.txt" style="display:none" onchange="handleFileImport(event); closeSideDrawer();">
+        <input type="file" id="gedcomInput" accept=".ged,.GED,.gpkg,.txt,text/plain,*/*" style="display:none" onchange="handleFileImport(event); closeSideDrawer();">
 
         <div class="drawer-section">
             <div class="drawer-section-title">Registro</div>
@@ -1470,10 +1475,10 @@ body.dark .hyp-pill.is-discarded { color: #f87171; }
             <button type="button" onclick="openImportModal(); closeSideDrawer();">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> Importar
             </button>
-            <button type="button" class="btn-secondary" onclick="exportToHtml(); closeSideDrawer();">
+            <button type="button" class="btn-secondary" onclick="exportHtmlFile(); closeSideDrawer();">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg> Exportar HTML
             </button>
-            <button type="button" class="btn-secondary" onclick="exportToGedcom(); closeSideDrawer();">
+            <button type="button" class="btn-secondary" onclick="exportGedcomToFile(); closeSideDrawer();">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                     <polyline points="7 10 12 15 17 10"></polyline>
@@ -1518,6 +1523,10 @@ body.dark .hyp-pill.is-discarded { color: #f87171; }
                 Gestor Genealógico Local Pro
             </h2>
         </div>
+        <div class="current-file-label" role="status" aria-live="polite">
+            <strong>Archivo GED visualizado:</strong>
+            <span id="currentGedFilename" class="current-file-label-value">Sin archivo GED cargado</span>
+        </div>
     </div>
 
     <div class="view-tabs">
@@ -1534,7 +1543,8 @@ body.dark .hyp-pill.is-discarded { color: #f87171; }
         <div class="filter-bar">
             <div class="search-box">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                <input type="text" id="searchInput" placeholder="Buscar por nombre, apellidos, ID o lugar..." oninput="onFilterChange()">
+                <input type="text" id="searchInput" placeholder="Buscar por nombre, apellidos, ID o lugar..." oninput="onFilterChange()" aria-label="Buscar personas">
+                <button type="button" class="btn-outline btn-sm" id="clearTableSearchBtn" onclick="clearTableSearch()" style="display:none; margin-right:6px;">Limpiar</button>
             </div>
             <div class="pagination-controls">
                 <span id="totalCount">0 personas</span>
@@ -1548,6 +1558,7 @@ body.dark .hyp-pill.is-discarded { color: #f87171; }
                 <span id="pageIndicator">1 / 1</span>
                 <button class="btn-outline btn-sm" id="nextPageBtn" onclick="changePage(1)">▶</button>
             </div>
+            <div class="table-filter-notice" id="tableFilterNotice" role="status" aria-live="polite"></div>
         </div>
 
         <div class="table-wrapper">
@@ -2777,7 +2788,8 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
             activeView: 'tree',
             currentPage: 1,
             pageSize: 25,
-            theme: 'light'
+            theme: 'light',
+            sourceFilename: ''
         }
     };
     let importMode = 'replace';
@@ -2870,6 +2882,7 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
 
     function startNewTree() {
         closeWelcomeScreen();
+        setCurrentGedFilename('');
         createNewPersonQuick();
     }
 
@@ -3255,6 +3268,19 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
         });
     }
 
+    function setCurrentGedFilename(filename) {
+        const fullName = typeof filename === 'string' ? filename.trim() : '';
+        if (!appData.session || typeof appData.session !== 'object') {
+            appData.session = {};
+        }
+        appData.session.sourceFilename = fullName;
+        const label = document.getElementById('currentGedFilename');
+        if (label) {
+            label.textContent = fullName || 'Sin archivo GED cargado';
+            label.title = fullName;
+        }
+    }
+
     function loadInitialEmbeddedData() {
         let rawJson = {};
         try {
@@ -3298,9 +3324,13 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
                 activeView: view,
                 currentPage: page,
                 pageSize,
-                theme: savedTheme
+                theme: savedTheme,
+                sourceFilename: typeof rawJson.session?.sourceFilename === 'string'
+                    ? rawJson.session.sourceFilename
+                    : ''
             }
         };
+        setCurrentGedFilename(appData.session.sourceFilename);
         migrateLegacyPersonMediaIfNeeded();
         appData.mediaItems.forEach(syncMediaItemToPeopleRecords);
         updateDrawerHypothesisBadge();
@@ -3392,6 +3422,7 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
         toast.append(iconEl, messageEl, closeButton);
         container.appendChild(toast);
         if (duration > 0) setTimeout(removeToast, duration);
+        return toast;
     }
 
     let pendingConfirmation = null;
@@ -3509,6 +3540,13 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
         renderTable();
     }
 
+    function clearTableSearch() {
+        const input = document.getElementById('searchInput');
+        if (input) input.value = '';
+        onFilterChange();
+        input?.focus();
+    }
+
     function changePage(delta) {
         currentPage += delta;
         appData.session.currentPage = currentPage;
@@ -3531,7 +3569,10 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
     }
 
     function renderTable() {
-        const query = document.getElementById('searchInput').value.toLowerCase().trim();
+        const searchInput = document.getElementById('searchInput');
+        const query = (searchInput?.value || '').toLowerCase().trim();
+        const clearButton = document.getElementById('clearTableSearchBtn');
+        if (clearButton) clearButton.style.display = query.length > 0 ? '' : 'none';
         const pageSize = parseInt(document.getElementById('pageSizeSelect').value, 10);
         appData.session.pageSize = pageSize;
 
@@ -3552,6 +3593,13 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
         const pageItems = filtered.slice(startIdx, startIdx + pageSize);
 
         document.getElementById('totalCount').textContent = `${filtered.length} personas`;
+        const filterNotice = document.getElementById('tableFilterNotice');
+        if (filterNotice) {
+            filterNotice.classList.toggle('active', query.length > 0);
+            filterNotice.textContent = query.length > 0
+                ? `Filtro de búsqueda activo: «${searchInput.value.trim()}». Se muestran ${filtered.length} de ${appData.people.length} personas.`
+                : '';
+        }
         document.getElementById('pageIndicator').textContent = `${currentPage} / ${totalPages}`;
         document.getElementById('prevPageBtn').disabled = currentPage <= 1;
         document.getElementById('nextPageBtn').disabled = currentPage >= totalPages;
@@ -4995,9 +5043,12 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
             if (!records.some(r => r.tag === 'HEAD')) {
                 throw new Error('No se encontró el registro HEAD; el archivo no parece un GEDCOM válido.');
             }
+            const fullStateSnapshot = decodeGedcomAppData(records);
             if (!records.some(r => r.tag === 'INDI') &&
                 !records.some(r => r.tag === 'FAM') &&
-                !records.some(r => r.tag === '_HYP')) {
+                !records.some(r => r.tag === '_HYP') &&
+                !records.some(r => r.tag === 'OBJE') &&
+                !fullStateSnapshot) {
                 throw new Error('No se encontraron registros INDI, FAM ni _HYP en el GEDCOM.');
             }
 
@@ -5532,29 +5583,43 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
             });
 
             const validated = validateAndRepairGraph(finalPeople, finalFamilies);
-            appData.people = validated.people;
-            appData.families = validated.families;
-            const remappedMediaItems = importedMediaItems.map(item => ({
-                ...item,
-                personIds: item.personIds.map(personId => indiIdRemap.get(personId) || personId)
-            }));
-            appData.mediaItems = mergeMediaItemsIntoAppData(
-                remappedMediaItems,
-                importMode !== 'merge'
-            );
-            appData.mediaItems.forEach(syncMediaItemToPeopleRecords);
-            appData.sourceArchives = nextSourceArchives;
-            appData.possibilities = importMode === 'merge'
-                ? [...(appData.possibilities || []), ...importedPossibilities]
-                : importedPossibilities;
+            if (fullStateSnapshot && importMode !== 'merge') {
+                appData = structuredClone(fullStateSnapshot);
+            } else {
+                appData.people = validated.people;
+                appData.families = validated.families;
+                const remappedMediaItems = importedMediaItems.map(item => ({
+                    ...item,
+                    personIds: item.personIds.map(personId => indiIdRemap.get(personId) || personId)
+                }));
+                appData.mediaItems = mergeMediaItemsIntoAppData(
+                    remappedMediaItems,
+                    importMode !== 'merge'
+                );
+                appData.mediaItems.forEach(syncMediaItemToPeopleRecords);
+                appData.sourceArchives = nextSourceArchives;
+                appData.possibilities = importMode === 'merge'
+                    ? [...(appData.possibilities || []), ...importedPossibilities]
+                    : importedPossibilities;
+            }
             activeGhostHypothesisId = null;
             updateDrawerHypothesisBadge();
 
-            currentPage = 1;
-            appData.session.currentPage = 1;
+            currentPage = fullStateSnapshot && importMode !== 'merge'
+                ? (appData.session?.currentPage || 1)
+                : 1;
+            if (!fullStateSnapshot || importMode === 'merge') {
+                appData.session.currentPage = 1;
+            }
             highlightedPersonId = null;
 
-            if (appData.people.length > 0) {
+            if (fullStateSnapshot && importMode !== 'merge') {
+                const savedFocalId = appData.session?.currentFocalId;
+                currentFocalId = appData.people.some(person => person.id === savedFocalId)
+                    ? savedFocalId
+                    : (appData.people[0]?.id || null);
+                activeViewMode = appData.session?.activeView === 'table' ? 'table' : 'tree';
+            } else if (appData.people.length > 0) {
                 currentFocalId = appData.people[0].id;
                 appData.session.currentFocalId = currentFocalId;
                 resetTreeExpansion();
@@ -5564,6 +5629,7 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
                 resetTreeExpansion();
             }
 
+            applyViewUI(activeViewMode, true);
             renderTable();
             if (activeViewMode === 'tree') {
                 renderInteractiveTree(currentFocalId);
@@ -5579,7 +5645,8 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
             }
             const suffix = extraNotes.length > 0 ? ` (${extraNotes.join(', ')})` : '';
             const hypMsg = importedPossibilities.length > 0 ? ` y ${importedPossibilities.length} hipótesis` : '';
-            showToast(`Importados: ${appData.people.length} personas, ${appData.families.length} familias${hypMsg}${suffix}`, 'success');
+            setCurrentGedFilename(sourceLabel);
+            showToast(`Archivo cargado: ${sourceLabel}. Importados: ${appData.people.length} personas, ${appData.families.length} familias${hypMsg}${suffix}`, 'success');
         } finally {
             setLoading(false);
         }
@@ -5590,8 +5657,7 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
        ============================================================ */
 
     function exportToHtml() {
-        const validated = validateAndRepairGraph(appData.people, appData.families);
-        const totalMediaBytes = getTotalMediaBytes(validated.people);
+        const totalMediaBytes = getTotalMediaBytes(appData.people);
         if (totalMediaBytes > WARN_TOTAL_HTML_MEDIA_BYTES) {
             const proceed = confirm(
                 `El archivo HTML incluirá ${(totalMediaBytes / (1024 * 1024)).toFixed(1)} MB en imágenes Base64. Esto puede hacer que el HTML tarde en abrirse o guardarse. ¿Deseas continuar?`
@@ -5600,28 +5666,40 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
         }
 
         const payload = {
-            people: validated.people,
-            families: validated.families,
+            ...appData,
+            people: appData.people,
+            families: appData.families,
             mediaItems: Array.isArray(appData.mediaItems) ? appData.mediaItems : [],
             possibilities: Array.isArray(appData.possibilities) ? appData.possibilities : [],
             sourceArchives: Array.isArray(appData.sourceArchives) ? appData.sourceArchives : [],
             session: {
-                currentFocalId: currentFocalId && validated.people.some(p => p.id === currentFocalId)
+                currentFocalId: currentFocalId && appData.people.some(p => p.id === currentFocalId)
                     ? currentFocalId
-                    : (validated.people[0]?.id || null),
+                    : (appData.people[0]?.id || null),
                 activeView: activeViewMode,
                 currentPage,
                 pageSize: parseInt(document.getElementById('pageSizeSelect')?.value, 10) || 25,
-                theme: document.body.classList.contains('dark') ? 'dark' : 'light'
+                theme: document.body.classList.contains('dark') ? 'dark' : 'light',
+                sourceFilename: appData.session?.sourceFilename || ''
             }
         };
 
         const dataStr = JSON.stringify(payload, null, 2).replace(/<\/script>/gi, '<\\/script>');
         const currentHtml = document.documentElement.outerHTML;
+        const embeddedDataPattern = /<script id="embedded-data" type="application\/json">[\s\S]*?<\/script>/;
+        if (!embeddedDataPattern.test(currentHtml)) {
+            throw new Error('No se encontró el contenedor de datos necesario para exportar el HTML completo.');
+        }
         const updatedHtml = currentHtml.replace(
-            /<script id="embedded-data" type="application\/json">[\s\S]*?<\/script>/,
+            embeddedDataPattern,
             () => `<script id="embedded-data" type="application/json">\n${dataStr}\n<\/script>`
         );
+        const exportedDataMatch = updatedHtml.match(
+            /<script id="embedded-data" type="application\/json">([\s\S]*?)<\/script>/
+        );
+        if (!exportedDataMatch || JSON.stringify(JSON.parse(exportedDataMatch[1])) !== JSON.stringify(payload)) {
+            throw new Error('La comprobación de integridad detectó una pérdida de información al generar el HTML.');
+        }
 
         const blob = new Blob(['<!DOCTYPE html>\n' + updatedHtml], { type: 'text/html;charset=utf-8' });
         const url = URL.createObjectURL(blob);
@@ -5630,15 +5708,68 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
         a.download = 'genealogia_completa.html';
         a.click();
         URL.revokeObjectURL(url);
-        showToast('Archivo HTML autocontenido exportado con estado de sesión y datos saneados', 'success');
+        showToast('Archivo HTML autocontenido exportado con todos los datos y el estado de sesión', 'success');
+    }
+
+    function exportHtmlFile() {
+        try {
+            exportToHtml();
+        } catch (err) {
+            console.error(err);
+            showToast(`No se pudo exportar el HTML: ${err.message}`, 'error');
+        }
+    }
+
+    function encodeGedcomAppData(json) {
+        const bytes = new TextEncoder().encode(json);
+        const binaryChunks = [];
+        for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+            binaryChunks.push(String.fromCharCode(...bytes.subarray(offset, offset + 0x8000)));
+        }
+        return btoa(binaryChunks.join(''));
+    }
+
+    function decodeGedcomAppData(records) {
+        const record = (records || []).find(item => item.tag === '_APPDATA');
+        if (!record) return null;
+        const encoded = record.lines
+            .filter(line => line.level === 1 && line.tag === '_JSON')
+            .map(line => line.value)
+            .join('');
+        if (!encoded) throw new Error('El bloque de datos completos del GEDCOM está vacío.');
+
+        const binary = atob(encoded);
+        const bytes = new Uint8Array(binary.length);
+        for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
+        const payload = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+        if (!payload || payload.version !== 1 || !payload.appData ||
+            !Array.isArray(payload.appData.people) ||
+            !Array.isArray(payload.appData.families) ||
+            !Array.isArray(payload.appData.possibilities) ||
+            !Array.isArray(payload.appData.mediaItems) ||
+            !Array.isArray(payload.appData.sourceArchives) ||
+            !payload.appData.session || typeof payload.appData.session !== 'object') {
+            throw new Error('El bloque de datos completos del GEDCOM no tiene un formato válido.');
+        }
+        return payload.appData;
     }
 
     function exportToGedcom({ returnStringOnly = false } = {}) {
         const validated = validateAndRepairGraph(appData.people, appData.families);
-        if (validated.people.length === 0 && validated.families.length === 0 && !(appData.possibilities || []).length) {
+        const hasData = validated.people.length > 0 ||
+            validated.families.length > 0 ||
+            (appData.possibilities || []).length > 0 ||
+            (appData.mediaItems || []).length > 0 ||
+            (appData.sourceArchives || []).length > 0;
+        if (!hasData) {
             if (!returnStringOnly) showToast('No hay personas, familias ni hipótesis registradas para exportar', 'warning');
             return;
         }
+        const appDataJson = JSON.stringify(appData);
+        if (typeof appDataJson !== 'string') {
+            throw new Error('No se pudo serializar toda la información del proyecto.');
+        }
+        const fullStateJson = JSON.stringify({ version: 1, appData });
 
         const gedValue = (value) => String(value == null ? '' : value)
             .replace(/[\r\n]+/g, ' ')
@@ -5869,9 +6000,18 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
             });
         });
 
+        lines.push('0 _APPDATA');
+        const encodedAppData = encodeGedcomAppData(fullStateJson);
+        for (let offset = 0; offset < encodedAppData.length; offset += 200) {
+            lines.push(`1 _JSON ${encodedAppData.slice(offset, offset + 200)}`);
+        }
         lines.push('0 TRLR');
 
         const gedcomContent = lines.join('\r\n');
+        const verifiedState = decodeGedcomAppData(unfoldGedcomLines(gedcomContent));
+        if (JSON.stringify(verifiedState) !== appDataJson) {
+            throw new Error('La comprobación de integridad detectó una pérdida de información al generar el GEDCOM.');
+        }
         if (returnStringOnly) return gedcomContent;
         const blob = new Blob([gedcomContent], { type: 'text/plain;charset=utf-8' });
         const url = URL.createObjectURL(blob);
@@ -5884,6 +6024,15 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
         const hypCount = (appData.possibilities || []).length;
         const hypMsg = hypCount > 0 ? `, ${hypCount} hipótesis` : '';
         showToast(`GEDCOM exportado (${validated.people.length} personas, ${validated.families.length} familias${hypMsg})`, 'success');
+    }
+
+    function exportGedcomToFile() {
+        try {
+            exportToGedcom();
+        } catch (err) {
+            console.error(err);
+            showToast(`No se pudo exportar el GEDCOM: ${err.message}`, 'error');
+        }
     }
 
     /* ============================================================
@@ -7546,9 +7695,21 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
 /* ============================================================
    CONEXIÓN CON GOOGLE APPS SCRIPT (CARGA Y GUARDADO .GED)
    ============================================================ */
-const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbz0pZX54kROy2evJONp7KSTtelDvTqxSnRHOdOZnoHJmMpRFMEXFo0O4oc0Y8bz8O6x/exec";
+const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbys18K6WDz_vCufAHzjl3649iclZ0fN2_6pABUkyCpnsP8y8Oob-rv8WvveWbp1Wx12/exec";
 const GAS_URL_STORAGE_KEY = "gedcom_gas_web_app_url";
 const GAS_KEY_STORAGE_KEY = "gedcom_gas_family_key";
+let cloudSaveStatusToast = null;
+
+function showCloudSaveStatus(message, type = "info", duration = 0) {
+    if (cloudSaveStatusToast) cloudSaveStatusToast.remove();
+    cloudSaveStatusToast = showToast(message, type, duration);
+    if (cloudSaveStatusToast) cloudSaveStatusToast.id = "cloud-save-status-toast";
+}
+
+function showCloudSaveStatusStep(message, type = "info") {
+    showCloudSaveStatus(message, type);
+    return new Promise(resolve => setTimeout(resolve, 2000));
+}
 
 function getGasUrl() {
     try {
@@ -7637,7 +7798,11 @@ function loadSelectedCloudVersion() {
 }
 
 function applyGedcomTextToApp(gedcomText, label = "nube") {
-    return parseAndLoadGedcomText(gedcomText, label);
+    const previousImportMode = importMode;
+    importMode = "replace";
+    return parseAndLoadGedcomText(gedcomText, label).finally(() => {
+        importMode = previousImportMode;
+    });
 }
 
 async function syncFromGoogleCloud(specificFile = "", skipReplacementConfirm = false) {
@@ -7647,7 +7812,8 @@ async function syncFromGoogleCloud(specificFile = "", skipReplacementConfirm = f
     const hasCurrentData = appData.people.length > 0 ||
         appData.families.length > 0 ||
         (appData.possibilities || []).length > 0 ||
-        (appData.mediaItems || []).length > 0;
+        (appData.mediaItems || []).length > 0 ||
+        (appData.sourceArchives || []).length > 0;
     if (!skipReplacementConfirm && hasCurrentData) {
         const ok = await confirmAction({
             title: "Reemplazar árbol actual",
@@ -7677,7 +7843,7 @@ async function syncFromGoogleCloud(specificFile = "", skipReplacementConfirm = f
 
         setLoading(false);
         await applyGedcomTextToApp(data.content, data.latestName || "nube");
-        showToast(`Cargado desde Drive: ${data.latestName || "archivo .ged"}`, "success");
+        showToast(`Archivo cargado desde Drive: ${data.latestName || "archivo .ged"}`, "success");
     } catch (err) {
         console.error(err);
         showToast("Error al cargar desde Google Drive: " + err.message, "error");
@@ -7697,7 +7863,9 @@ function buildGedcomStringFromAppData() {
 async function saveToGoogleCloud() {
     const hasRecords = appData.people.length > 0 ||
         appData.families.length > 0 ||
-        (appData.possibilities || []).length > 0;
+        (appData.possibilities || []).length > 0 ||
+        (appData.mediaItems || []).length > 0 ||
+        (appData.sourceArchives || []).length > 0;
     if (!hasRecords) {
         showToast("El proyecto está vacío; añade personas, familias o hipótesis antes de guardarlo en Drive.", "warning");
         return;
@@ -7706,14 +7874,25 @@ async function saveToGoogleCloud() {
     const creds = ensureGasCredentials(true);
     if (!creds) return;
 
-    const gedcomContent = buildGedcomStringFromAppData();
-    if (!gedcomContent.trim()) {
-        showToast("No se pudo generar un GEDCOM con los registros actuales.", "warning");
-        return;
-    }
-
-    setLoading(true, "Guardando nueva versión .GED en Google Drive...");
+    showCloudSaveStatus("Proceso de guardado");
+    setLoading(true, "Proceso de guardado...");
     try {
+        const snapshotJson = JSON.stringify(appData);
+        if (typeof snapshotJson !== "string") {
+            throw new Error("No se pudo serializar toda la información del proyecto.");
+        }
+        const snapshot = JSON.parse(snapshotJson);
+        const peopleCount = snapshot.people.length;
+        const hypothesisCount = snapshot.possibilities.length;
+        const gedcomContent = buildGedcomStringFromAppData();
+        if (!gedcomContent.trim()) {
+            throw new Error("No se pudo generar un GEDCOM con los registros actuales.");
+        }
+        const embeddedState = decodeGedcomAppData(unfoldGedcomLines(gedcomContent));
+        if (JSON.stringify(embeddedState) !== snapshotJson) {
+            throw new Error("La comprobación previa detectó que el GEDCOM no contiene todos los datos del proyecto.");
+        }
+
         const response = await fetch(creds.url, {
             method: "POST",
             // text/plain evita el preflight CORS de Apps Script y permite leer e.postData.contents
@@ -7723,14 +7902,41 @@ async function saveToGoogleCloud() {
                 content: gedcomContent
             })
         });
+        if (!response.ok) {
+            throw new Error(`Google Apps Script respondió con HTTP ${response.status}.`);
+        }
         const data = await response.json();
-        if (!data.ok) {
+        if (!data.ok || !data.savedName) {
             throw new Error(data.error || "Error al guardar en Google Drive.");
         }
-        showToast(`Guardado en Drive como ${data.savedName}`, "success");
+
+        await showCloudSaveStatusStep(
+            `Se han guardado ${peopleCount} personas del árbol genealógico con toda la información de sus fichas y vinculaciones`
+        );
+        await showCloudSaveStatusStep(
+            `Se han guardado ${hypothesisCount} personas de hipótesis con sus fuentes y vinculaciones`
+        );
+        await showCloudSaveStatusStep("Verificando que todo se ha guardado correctamente");
+        setLoading(true, "Verificando que todo se ha guardado correctamente...");
+
+        const verifyEndpoint = `${creds.url}?key=${encodeURIComponent(creds.key)}&file=${encodeURIComponent(data.savedName)}`;
+        const verifyResponse = await fetch(verifyEndpoint, { method: "GET" });
+        if (!verifyResponse.ok) {
+            throw new Error(`No se pudo verificar el archivo en Drive (HTTP ${verifyResponse.status}).`);
+        }
+        const verified = await verifyResponse.json();
+        if (!verified.ok || verified.latestName !== data.savedName || verified.content !== gedcomContent) {
+            throw new Error("La verificación de Drive no coincide con el archivo GEDCOM enviado.");
+        }
+        if (JSON.stringify(appData) !== snapshotJson) {
+            throw new Error("Los datos de la página cambiaron durante el guardado. Vuelve a guardar para incluir los cambios recientes.");
+        }
+
+        setCurrentGedFilename(data.savedName);
+        showCloudSaveStatus(`Guardado completado: ${data.savedName}`, "success", 8000);
     } catch (err) {
         console.error(err);
-        showToast("Error al guardar en la nube: " + err.message, "error");
+        showCloudSaveStatus("Error al guardar en la nube: " + err.message, "error", 12000);
     } finally {
         setLoading(false);
     }
