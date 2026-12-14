@@ -2417,6 +2417,8 @@ body.dark .hyp-pill.is-discarded { color: #f87171; }
     }
 
     function renderHypothesisArchivesDraft() {
+        hypothesisArchivesDraft = getSortedHypothesisArchives(hypothesisArchivesDraft);
+
         const listContainer = document.getElementById('hypArchivesListContainer');
         const detailContainer = document.getElementById('hypSelectedArchiveDetail');
         const count = document.getElementById('hypArchivesCount');
@@ -2434,6 +2436,80 @@ body.dark .hyp-pill.is-discarded { color: #f87171; }
         if (!hypothesisArchivesDraft.some(archive => archive.id === selectedArchiveIdInDraft)) {
             selectedArchiveIdInDraft = hypothesisArchivesDraft[0].id;
         }
+        function parseArchiveDateSortKey(title) {
+    const text = String(title || '').toUpperCase();
+    if (!/\d/.test(text)) return null;
+
+    const months = {
+        JAN: 1, ENE: 1, ENERO: 1,
+        FEB: 2, FEBRERO: 2,
+        MAR: 3, MARZO: 3,
+        ABR: 4, APR: 4, ABRIL: 4,
+        MAY: 5, MAYO: 5,
+        JUN: 6, JUNIO: 6,
+        JUL: 7, JULIO: 7,
+        AGO: 8, AUG: 8, AGOSTO: 8,
+        SEP: 9, SET: 9, SEPTIEMBRE: 9, SETIEMBRE: 9,
+        OCT: 10, OCTUBRE: 10,
+        NOV: 11, NOVIEMBRE: 11,
+        DIC: 12, DEC: 12, DICIEMBRE: 12
+    };
+
+    // 1. Formato YYYY-MM-DD o YYYY/MM/DD
+    const ymd = text.match(/\b(\d{4})[-/](\d{1,2})[-/](\d{1,2})\b/);
+    if (ymd) {
+        return Number(ymd[1]) * 10000 + Number(ymd[2]) * 100 + Number(ymd[3]);
+    }
+
+    // 2. Formato DD/MM/YYYY o DD-MM-YYYY
+    const dmy = text.match(/\b(\d{1,2})[-/](\d{1,2})[-/](\d{4})\b/);
+    if (dmy) {
+        return Number(dmy[3]) * 10000 + Number(dmy[2]) * 100 + Number(dmy[1]);
+    }
+
+    // 3. Formato con mes en texto (ej. "14 MAY 1864" o "MAY 1864")
+    const monthRegex = new RegExp(`\\b(?:(\\d{1,2})\\s+)?(${Object.keys(months).join('|')})\\s+(\\d{4})\\b`);
+    const textDate = text.match(monthRegex);
+    if (textDate) {
+        const day = textDate[1] ? Number(textDate[1]) : 1;
+        const month = months[textDate[2]] || 1;
+        const year = Number(textDate[3]);
+        return year * 10000 + month * 100 + day;
+    }
+
+    // 4. Año o rango de años (ej. "1856-1857" -> toma el inicio 1856; "1821" -> 1821)
+    const years = [...text.matchAll(/\b(\d{3,4})\b/g)].map(m => Number(m[1]));
+    if (years.length > 0) {
+        return years[0] * 10000 + 101;
+    }
+
+    // 5. Cualquier número suelto si no hay años
+    const nums = [...text.matchAll(/\d+/g)].map(m => Number(m[0]));
+    if (nums.length > 0) {
+        return nums[0];
+    }
+
+    return null;
+}
+
+function getSortedHypothesisArchives(archives) {
+    return (archives || [])
+        .map((archive, originalIndex) => ({
+            archive,
+            originalIndex,
+            sortKey: parseArchiveDateSortKey(archive?.title)
+        }))
+        .sort((a, b) => {
+            if (a.sortKey !== null && b.sortKey !== null) {
+                if (a.sortKey !== b.sortKey) return a.sortKey - b.sortKey;
+                return a.originalIndex - b.originalIndex;
+            }
+            if (a.sortKey !== null) return -1;
+            if (b.sortKey !== null) return 1;
+            return a.originalIndex - b.originalIndex;
+        })
+        .map(item => item.archive);
+}
 
         const selectedIndex = hypothesisArchivesDraft.findIndex(archive => archive.id === selectedArchiveIdInDraft);
         const activeArchive = hypothesisArchivesDraft[selectedIndex];
@@ -4487,10 +4563,17 @@ const MAX_SINGLE_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB por imagen
                         : '💍';
                     ringBtn.style.left = `${originX}px`;
                     ringBtn.style.top = `${originY}px`;
-                    ringBtn.onclick = (e) => {
-                        e.stopPropagation();
-                        openMarriageModal(fam.id);
-                    };
+                    ringBtn.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+});
+ringBtn.addEventListener('touchstart', (e) => {
+    e.stopPropagation();
+}, { passive: true });
+ringBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    openMarriageModal(fam.id);
+});
                     nodesWrapper.appendChild(ringBtn);
                 }
             } else if (husbPos || wifePos) {
